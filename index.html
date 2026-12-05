@@ -1,0 +1,128 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#243b53">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="My To-Do">
+  <link rel="manifest" href="manifest.json">
+  <link rel="apple-touch-icon" href="icon-180.png">
+  <title>My To-Do List</title>
+  <style>
+    :root { color-scheme: light; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; }
+    * { box-sizing: border-box; }
+    body { margin: 0; min-height: 100vh; background: #f3f6f8; color: #182b3a; padding: max(24px, env(safe-area-inset-top)) 18px max(24px, env(safe-area-inset-bottom)); }
+    main { max-width: 520px; margin: 36px auto; }
+    header { display: flex; align-items: center; gap: 14px; margin-bottom: 26px; }
+    header img { width: 58px; height: 58px; border-radius: 15px; }
+    h1 { font-size: 27px; margin: 0; }
+    .subtitle { margin: 5px 0 0; color: #667785; font-size: 14px; }
+    form { display: flex; gap: 9px; margin-bottom: 20px; }
+    input { flex: 1; min-width: 0; border: 1px solid #d5dfe6; border-radius: 12px; padding: 15px; font: inherit; font-size: 16px; background: white; }
+    button { border: 0; border-radius: 12px; padding: 0 19px; background: #243b53; color: white; font: inherit; font-weight: 600; font-size: 16px; }
+    button:active { opacity: .8; }
+    ul { list-style: none; margin: 0; padding: 0; }
+    li { display: flex; align-items: center; gap: 12px; padding: 15px; margin: 9px 0; background: white; border: 1px solid #e2e9ee; border-radius: 12px; }
+    li input[type="checkbox"] { width: 21px; height: 21px; accent-color: #28785b; flex: 0 0 auto; }
+    li span { flex: 1; overflow-wrap: anywhere; }
+    li.done span { color: #89959e; text-decoration: line-through; }
+    .delete { background: transparent; color: #9a4a4a; padding: 6px 8px; font-size: 14px; }
+    #empty { text-align: center; color: #788792; padding: 30px 10px; }
+    #count { color: #788792; font-size: 13px; margin-top: 18px; text-align: center; }
+  </style>
+</head>
+<body>
+  <main>
+    <header>
+      <img src="icon-180.png" alt="">
+      <div>
+        <h1>My To-Do List</h1>
+        <p class="subtitle">One thing at a time.</p>
+      </div>
+    </header>
+
+    <form id="task-form">
+      <input id="task-input" type="text" placeholder="What needs doing?" autocomplete="off" aria-label="New task" required>
+      <button type="submit">Add</button>
+    </form>
+
+    <ul id="tasks"></ul>
+    <p id="empty">Your list is clear. Add a task to get started.</p>
+    <p id="count"></p>
+  </main>
+
+  <script>
+    const STORAGE_KEY = "my-simple-todo-tasks";
+    const form = document.querySelector("#task-form");
+    const input = document.querySelector("#task-input");
+    const list = document.querySelector("#tasks");
+    const empty = document.querySelector("#empty");
+    const count = document.querySelector("#count");
+    let tasks = JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]");
+
+    function save() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(tasks));
+      render();
+    }
+
+    function render() {
+      list.replaceChildren();
+      tasks.forEach((task, index) => {
+        const item = document.createElement("li");
+        if (task.done) item.classList.add("done");
+
+        const checkbox = document.createElement("input");
+        checkbox.type = "checkbox";
+        checkbox.checked = task.done;
+        checkbox.setAttribute("aria-label", "Mark task complete");
+        checkbox.addEventListener("change", () => {
+          tasks[index].done = checkbox.checked;
+          save();
+        });
+
+        const label = document.createElement("span");
+        label.textContent = task.text;
+
+        const remove = document.createElement("button");
+        remove.type = "button";
+        remove.className = "delete";
+        remove.textContent = "Delete";
+        remove.setAttribute("aria-label", "Delete " + task.text);
+        remove.addEventListener("click", () => {
+          tasks.splice(index, 1);
+          save();
+        });
+
+        item.append(checkbox, label, remove);
+        list.append(item);
+      });
+
+      empty.hidden = tasks.length > 0;
+      const remaining = tasks.filter(task => !task.done).length;
+      count.textContent = tasks.length
+        ? `${remaining} left · ${tasks.length} total`
+        : "";
+    }
+
+    form.addEventListener("submit", event => {
+      event.preventDefault();
+      const text = input.value.trim();
+      if (!text) return;
+      tasks.push({ text, done: false });
+      input.value = "";
+      save();
+      input.focus();
+    });
+
+    if ("serviceWorker" in navigator) {
+      window.addEventListener("load", () => {
+        navigator.serviceWorker.register("./service-worker.js").catch(() => {});
+      });
+    }
+
+    render();
+  </script>
+</body>
+</html>
